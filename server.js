@@ -509,6 +509,49 @@ app.put('/api/tasks/:id', (req, res) => {
   }
 });
 
+// Delete one task belonging to the logged-in user
+app.delete('/api/tasks/:id', (req, res) => {
+  try {
+    // Check that the user is logged in via their session
+    const userId = req.session.userId;
+    if (!userId) {
+      return res.status(401).json({
+        message: 'You must be logged in to delete a task.',
+      });
+    }
+
+    // Read and validate the task ID from the URL parameter
+    const rawId = req.params.id;
+    const taskId = Number(rawId);
+    if (!/^\d+$/.test(rawId) || !Number.isInteger(taskId) || taskId <= 0) {
+      return res.status(400).json({
+        message: 'Invalid task ID. Task ID must be a positive integer.',
+      });
+    }
+
+    // Delete the task only if it matches both taskId and the logged-in userId
+    const deleteResult = db
+      .prepare('DELETE FROM Tasks WHERE id = ? AND user_id = ?')
+      .run(taskId, userId);
+
+    // If no row was deleted, the task either does not exist or belongs to another user
+    if (deleteResult.changes === 0) {
+      return res.status(404).json({
+        message: 'Task not found.',
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Task deleted successfully.',
+    });
+  } catch (error) {
+    console.error('Delete task error:', error);
+    return res.status(500).json({
+      message: 'Something went wrong while deleting the task.',
+    });
+  }
+});
+
 // Start the server
 const PORT = process.env.PORT || 3000;
 
