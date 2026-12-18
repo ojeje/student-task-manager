@@ -395,6 +395,120 @@ app.post('/api/tasks', (req, res) => {
   }
 });
 
+// Get all tasks belonging to the logged-in user (newest first)
+app.get('/api/tasks', (req, res) => {
+  try {
+    // Check that the user is logged in via their session
+    const userId = req.session.userId;
+    if (!userId) {
+      return res.status(401).json({
+        message: 'You must be logged in to view tasks.',
+      });
+    }
+
+    // Fetch only this user's tasks, ordered newest first
+    const tasks = db
+      .prepare(
+        'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC'
+      )
+      .all(userId);
+
+    // Return the tasks as a JSON array (empty array if no tasks exist)
+    return res.status(200).json(tasks);
+  } catch (error) {
+    console.error('Get tasks error:', error);
+    return res.status(500).json({
+      message: 'Something went wrong while fetching tasks.',
+    });
+  }
+});
+
+// Update one task belonging to the logged-in user
+app.put('/api/tasks/:id', (req, res) => {
+  try {
+    // Check that the user is logged in via their session
+    const userId = req.session.userId;
+    if (!userId) {
+      return res.status(401).json({
+        message: 'You must be logged in to update a task.',
+      });
+    }
+
+    // Read and validate the task ID from the URL parameter
+    const rawId = req.params.id;
+    const taskId = Number(rawId);
+    if (!/^\d+$/.test(rawId) || !Number.isInteger(taskId) || taskId <= 0) {
+      return res.status(400).json({
+        message: 'Invalid task ID. Task ID must be a positive integer.',
+      });
+    }
+
+    const { title, description, status } = req.body || {};
+
+    // Validate that title is provided and not empty
+    if (typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({
+        message: 'Task title is required.',
+      });
+    }
+
+    // Description is optional, but if provided it must be a string
+    if (
+      description !== undefined &&
+      description !== null &&
+      typeof description !== 'string'
+    ) {
+      return res.status(400).json({
+        message: 'Task description must be text.',
+      });
+    }
+
+    // Validate that status is one of the three allowed values
+    const allowedStatuses = ['Pending', 'In Progress', 'Completed'];
+    if (typeof status !== 'string' || !allowedStatuses.includes(status.trim())) {
+      return res.status(400).json({
+        message: 'Status must be Pending, In Progress, or Completed.',
+      });
+    }
+
+    const cleanedTitle = title.trim();
+    const cleanedDescription =
+      typeof description === 'string' ? description.trim() : '';
+    const cleanedStatus = status.trim();
+
+    // Update the task only if it matches both taskId and the logged-in userId
+    const updateResult = db
+      .prepare(
+        'UPDATE Tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?'
+      )
+      .run(cleanedTitle, cleanedDescription, cleanedStatus, taskId, userId);
+
+    // If no row was updated, the task either does not exist or belongs to another user
+    if (updateResult.changes === 0) {
+      return res.status(404).json({
+        message: 'Task not found.',
+      });
+    }
+
+    // Fetch the updated task to return in the response
+    const updatedTask = db
+      .prepare(
+        'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE id = ? AND user_id = ?'
+      )
+      .get(taskId, userId);
+
+    return res.status(200).json({
+      message: 'Task updated successfully.',
+      task: updatedTask,
+    });
+  } catch (error) {
+    console.error('Update task error:', error);
+    return res.status(500).json({
+      message: 'Something went wrong while updating the task.',
+    });
+  }
+});
+
 // Start the server
 const PORT = process.env.PORT || 3000;
 
