@@ -279,6 +279,122 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Add one task or multiple tasks for the logged-in user
+app.post('/api/tasks', (req, res) => {
+  try {
+    // Check that the user is logged in via their session
+    const userId = req.session.userId;
+    if (!userId) {
+      return res.status(401).json({
+        message: 'You must be logged in to add tasks.',
+      });
+    }
+
+    const body = req.body || {};
+    const isBatchRequest = body.tasks !== undefined;
+
+    // Determine whether we are handling an array of tasks or a single task
+    let rawTasks;
+    if (isBatchRequest) {
+      if (!Array.isArray(body.tasks) || body.tasks.length === 0) {
+        return res.status(400).json({
+          message: 'Please provide a non-empty list of tasks.',
+        });
+      }
+      rawTasks = body.tasks;
+    } else {
+      rawTasks = [body];
+    }
+
+    // Validate and trim every task before saving anything to the database
+    const cleanedTasks = [];
+    for (let i = 0; i < rawTasks.length; i++) {
+      const item = rawTasks[i];
+      const taskLabel = isBatchRequest ? `Task ${i + 1}: ` : '';
+
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return res.status(400).json({
+          message: `${taskLabel}Invalid task format.`,
+        });
+      }
+
+      const { title, description } = item;
+
+      // Title must be provided as non-empty text
+      if (typeof title !== 'string' || !title.trim()) {
+        return res.status(400).json({
+          message: `${taskLabel}Task title is required.`,
+        });
+      }
+
+      // Description is optional, but if sent it must be text
+      if (
+        description !== undefined &&
+        description !== null &&
+        typeof description !== 'string'
+      ) {
+        return res.status(400).json({
+          message: `${taskLabel}Task description must be text.`,
+        });
+      }
+
+      cleanedTasks.push({
+        title: title.trim(),
+        description: typeof description === 'string' ? description.trim() : '',
+      });
+    }
+
+    // Prepare parameterized SQL queries (SQLite sets default status 'Pending' and created_at)
+    const insertTask = db.prepare(
+      'INSERT INTO Tasks (user_id, title, description) VALUES (?, ?, ?)'
+    );
+    const selectTask = db.prepare(
+      'SELECT id, user_id, title, description, status, created_at FROM Tasks WHERE id = ?'
+    );
+
+    if (isBatchRequest) {
+      // Use a database transaction so either all tasks are saved or none are saved
+      const insertMultipleTasks = db.transaction((tasksList) => {
+        const createdTasks = [];
+
+        for (const task of tasksList) {
+          const result = insertTask.run(userId, task.title, task.description);
+          const createdTask = selectTask.get(result.lastInsertRowid);
+          createdTasks.push(createdTask);
+        }
+
+        return createdTasks;
+      });
+
+      const createdTasks = insertMultipleTasks(cleanedTasks);
+
+      return res.status(201).json({
+        message: 'Tasks created successfully.',
+        tasks: createdTasks,
+      });
+    }
+
+    // Single-task insert
+    const singleTask = cleanedTasks[0];
+    const result = insertTask.run(
+      userId,
+      singleTask.title,
+      singleTask.description
+    );
+    const newTask = selectTask.get(result.lastInsertRowid);
+
+    return res.status(201).json({
+      message: 'Task created successfully.',
+      task: newTask,
+    });
+  } catch (error) {
+    console.error('Create task error:', error);
+    return res.status(500).json({
+      message: 'Something went wrong while creating the task.',
+    });
+  }
+});
+
 // Start the server
 const PORT = process.env.PORT || 3000;
 
