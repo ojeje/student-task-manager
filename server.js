@@ -9,7 +9,7 @@ const db = require('./db');
 const app = express();
 
 // Change this origin to match the exact URL and port used by VS Code Live Server
-const FRONTEND_ORIGIN = 'http://127.0.0.1:5500';
+const FRONTEND_ORIGIN = ["http://127.0.0.1:5500", "http://localhost:5500"];
 
 // Middleware: allow requests and cookies from the Live Server frontend
 app.use(

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Task Manager — Login &amp; Register</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="auth-page">
+    <main class="auth-container">
+      <section class="auth-card" aria-label="Authentication">
+        <header class="auth-header">
+          <div class="brand-badge" aria-hidden="true">STM</div>
+          <h1 class="brand-title">Student Task Manager</h1>
+          <p class="brand-subtitle">
+            Organize your coursework, track progress, and stay on top of every
+            deadline.
+          </p>
+        </header>
+
+        <nav class="auth-tabs" role="tablist" aria-label="Account access">
+          <button
+            type="button"
+            id="show-login-tab"
+            class="tab-btn active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="login-form"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            id="show-register-tab"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="register-form"
+          >
+            Register
+          </button>
+        </nav>
+
+        <div
+          id="auth-message"
+          class="message hidden"
+          role="alert"
+          aria-live="polite"
+        ></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="login-email" class="form-label">Email Address</label>
+            <input
+              type="email"
+              id="login-email"
+              name="email"
+              class="form-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password" class="form-label">Password</label>
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              class="form-input"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="login-submit-btn"
+            class="btn btn-primary btn-full"
+          >
+            Log In
+          </button>
+
+          <p class="auth-switch-text">
+            New student?
+            <button
+              type="button"
+              id="switch-to-register"
+              class="link-btn"
+            >
+              Create an account
+            </button>
+          </p>
+        </form>
+
+        <!-- Registration Form -->
+        <form id="register-form" class="auth-form hidden" novalidate>
+          <div class="form-group">
+            <label for="register-name" class="form-label">Full Name</label>
+            <input
+              type="text"
+              id="register-name"
+              name="name"
+              class="form-input"
+              placeholder="Enter your full name"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="register-email" class="form-label">Email Address</label>
+            <input
+              type="email"
+              id="register-email"
+              name="email"
+              class="form-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="register-password" class="form-label">Password</label>
+            <input
+              type="password"
+              id="register-password"
+              name="password"
+              class="form-input"
+              placeholder="At least 8 characters"
+              minlength="8"
+              autocomplete="new-password"
+              required
+            />
+            <small class="form-hint">Must be at least 8 characters long.</small>
+          </div>
+
+          <button
+            type="submit"
+            id="register-submit-btn"
+            class="btn btn-primary btn-full"
+          >
+            Create Account
+          </button>
+
+          <p class="auth-switch-text">
+            Already have an account?
+            <button
+              type="button"
+              id="switch-to-login"
+              class="link-btn"
+            >
+              Log in here
+            </button>
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <script src="auth.js"></script>
+  </body>
+</html>
